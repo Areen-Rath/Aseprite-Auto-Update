@@ -103,14 +103,6 @@ $updateScript = {
         exit
     }
 
-    Write-Output "`nCleaning up build directory..."
-    try {
-        Remove-Item -Path "build\*" -Force -Recurse -ErrorAction Stop
-    } catch {
-        Write-Output "Build directory does not exist. Creating build directory..."
-        New-Item -ItemType Directory -Path "build"
-    }
-
     $current = git describe --tags --abbrev=0
     $version = $current + "-dev"
     Write-Output "Changing version in CMakeLists.txt to $version..."
@@ -124,15 +116,6 @@ $updateScript = {
     git tag -f -a "$current" -m "Aseprite+ $version"
 
     Set-Location "build"
-
-    Write-Output "`nConfiguring the build with CMake..."
-    cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DLAF_BACKEND=skia -DSKIA_DIR="$skiaPath" -DSKIA_LIBRARY_DIR="$skiaPath\out\Release-x64" -DSKIA_LIBRARY="$skiaPath\out\Release-x64\skia.lib" -G Ninja ..
-    Write-Progress -Activity "CMake Configuration" -Completed
-    if ($LASTEXITCODE -ne 0) {
-        Write-Output "Something went wrong while configuring the build with CMake. Please check the output above for more information."
-        pause
-        exit
-    }
 
     Write-Output "`nBuilding Aseprite with Ninja..."
     ninja aseprite
