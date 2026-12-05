@@ -13,13 +13,6 @@ Add-Type -MemberDefinition $MethodDefinition -Name 'DpiUtil' -Namespace 'Win32' 
     to the system PATH for this script to work properly.
 #>
 
-<#
-    Set the paths to Aseprite, Skia, and Visual Studio Developer Command Prompt.
-    In case of a different installation path or version, please change
-    the paths below accordingly.
-    For Visual Studio 2022, use the following path instead:
-    C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\VsDevCmd.bat
-#>
 $asepritePath = "C:\aseprite"
 
 $env:GIT_REDIRECT_STDERR = '2>&1'
@@ -73,8 +66,20 @@ Get-Process -Name "aseprite" -ErrorAction SilentlyContinue | Stop-Process -Force
 $AnchorForm.Dispose()
 
 $updateScript = {
-    $skiaPath = "C:\deps\skia"
-    $VSPath = "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\Tools\Launch-VsDevShell.ps1"
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $VSPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if (-not $VSPath) {
+            Write-Output "Visual Studio with C++ build tools is not installed. Please install it and try again."
+            pause
+            exit
+        }
+        $VSPath = Join-Path $VSPath "Common7\Tools\VsDevCmd.bat"
+    } else {
+        Write-Output "Visual Studio is not installed. Please install it and try again."
+        pause
+        exit
+    }
 
     Write-Output "Updating Aseprite..."
     Write-Output "`nPulling latest changes from GitHub..."
