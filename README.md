@@ -21,12 +21,9 @@ Dependencies for the App:
 * Github CLI
 
 The app assumes that:
-* CMake, Ninja, Git and GitHub CLI are added to PATH.
-* Visual Studio 2026 is being used.
 * The compiled version of Skia library is saved in `C:\deps\skia`.
 * Aseprite folder location is `C:\aseprite`.
-
-In case of any discrepancy, please refer to the comments in the PowerShell file for steps to address them.
+as mentioned in the [Aseprite Installation Guide](https://github.com/aseprite/aseprite/blob/main/INSTALL.md).
 
 ## Prerequisites
 
@@ -34,8 +31,8 @@ Please ensure that the Aseprite folder is a git repo linked to the [Aseprite Git
 
 ## How It Works
 
-The app is a PowerShell script under the hood that has been built into an app using PS2EXE. The PowerShell script checks for any updates by comparing the current version of the local Aseprite Git repo and the latest release of the GitHub repo. In case of a newer version, a dialog box will ask the user whether to update or not, and the user can decide accordingly. If Aseprite is up-to-date, the PowerShell script will open Aseprite normally and exit.
+The app is a PowerShell script under the hood that has been built into an app using PS2EXE. The PowerShell script checks for any updates by comparing the current version of the local Aseprite Git repo and the latest release of the GitHub repo. In case of a newer version, a dialog box will ask the user whether to update or not, and the user can decide accordingly. If Aseprite is up-to-date, the PowerShell script will open Aseprite normally.
 
-Success/failure of an update will be shown at the end in the PowerShell window.
+Success/failure of an update will be shown at the end in the PowerShell window. In case of failure, Aseprite repo will roll back to the previous version to facilitate updation with Aseprite+ post troubleshooting.
 
 The app will silently check for updates. During updation, the PowerShell window will be visible for the entirety of the duration of the updation to ensure transparency and to enable the user to check the status of the update.
