@@ -101,7 +101,7 @@ $updateScript = {
     }
 
     Write-Output "`nOpening Visual Studio Developer Command Prompt..."
-    & $VSPath -Arch amd64 -HostArch amd64
+    & $VSPath
     if ($LASTEXITCODE -ne 0) {
         Write-Output "Something went wrong while opening Visual Studio Developer Command Prompt. Please check the output above for more information."
         pause
@@ -136,3 +136,5 @@ $encodedCommand = [System.Convert]::ToBase64String([System.Text.Encoding]::Unico
 Start-Process powershell -ArgumentList "-EncodedCommand", $encodedCommand -Wait
 
 Start-Process -FilePath "build\bin\aseprite.exe"
+
+exit
