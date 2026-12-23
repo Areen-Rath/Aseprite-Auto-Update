@@ -74,7 +74,7 @@ $updateScript = {
             pause
             exit
         }
-        $VSPath = Join-Path $VSPath "Common7\Tools\VsDevCmd.bat"
+        $VSPath = Join-Path $VSPath "Common7\Tools\Launch-VsDevShell.ps1"
     } else {
         Write-Output "Visual Studio is not installed. Please install it and try again."
         pause
