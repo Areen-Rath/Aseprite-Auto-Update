@@ -101,7 +101,7 @@ $updateScript = {
     }
 
     Write-Output "`nOpening Visual Studio Developer Command Prompt..."
-    & $VSPath
+    & $VSPath -Arch amd64
     if ($LASTEXITCODE -ne 0) {
         Write-Output "Something went wrong while opening Visual Studio Developer Command Prompt. Please check the output above for more information."
         pause
