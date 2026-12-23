@@ -8,29 +8,6 @@ $MethodDefinition = @'
 Add-Type -MemberDefinition $MethodDefinition -Name 'DpiUtil' -Namespace 'Win32' -PassThru | Out-Null
 [Win32.DpiUtil]::SetProcessDpiAwareness(2) | Out-Null
 
-<#
-    CMake, Ninja, Git and GitHub CLI must be installed and added
-    to the system PATH for this script to work properly.
-#>
-
-$asepritePath = "C:\aseprite"
-
-$env:GIT_REDIRECT_STDERR = '2>&1'
-
-Set-Location $asepritePath
-
-function Open-Aseprite {
-    try {
-        Start-Process -FilePath "$asepritePath\build\bin\aseprite.exe"
-    } catch {
-        [Microsoft.VisualBasic.Interaction]::MsgBox(
-            "Failed to open Aseprite. Please ensure that Aseprite is properly installed and that the path to Aseprite is correct.",
-            "OKOnly,Critical",
-            "Failed to Open Aseprite"
-        ) | Out-Null
-    }
-}
-
 $AnchorForm = New-Object System.Windows.Forms.Form
 $AnchorForm.TopMost = $true
 $AnchorForm.Text = "Aseprite+"
@@ -41,6 +18,70 @@ $AnchorForm.Show()
 
 $ParentHandle = New-Object System.Windows.Forms.NativeWindow
 $ParentHandle.AssignHandle($AnchorForm.Handle)
+
+function Open-Aseprite {
+    try {
+        Start-Process -FilePath "C:\aseprite\build\bin\aseprite.exe"
+    } catch {
+        [Microsoft.VisualBasic.Interaction]::MsgBox(
+            "Failed to open Aseprite. Please ensure that Aseprite is properly installed and that the path to Aseprite is correct.",
+            "OKOnly,Critical",
+            "Failed to Open Aseprite"
+        ) | Out-Null
+    }
+}
+
+<#
+    CMake, Ninja, Git and GitHub CLI must be installed and added
+    to the system PATH for this script to execute further.
+#>
+$errorText = ""
+
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    $errorText += "Git is not installed or not in the system PATH.`n"
+}
+
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    $errorText += "GitHub CLI is not installed or not in the system PATH.`n"
+}
+
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $VSPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $VSPath) {
+        $errorText += "Visual Studio with C++ build tools is not installed. Please install it and try again.`n"
+    }
+    $VSPath = Join-Path $VSPath "Common7\Tools\Launch-VsDevShell.ps1"
+} else {
+    $errorText += "Visual Studio is not installed. Please install it and try again.`n"
+}
+
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+    $errorText += "CMake is not installed or not in the system PATH.`n"
+}
+
+if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) {
+    $errorText += "Ninja is not installed or not in the system PATH.`n"
+}
+
+if (-not (Test-Path "C:\deps\skia\out\Release-x64\skia.lib")) {
+    $errorText += "Skia library is not found.`n"
+}
+
+if ($errorText) {
+    [Microsoft.VisualBasic.Interaction]::MsgBox(
+        "$errorText`nPlease install the missing dependencies to check for updates.`nOpening Aseprite without checking for updates.",
+        "OKOnly,Critical",
+        "Missing Dependencies"
+    ) | Out-Null
+    Open-Aseprite
+    $AnchorForm.Dispose()
+    exit
+}
+
+$env:GIT_REDIRECT_STDERR = '2>&1'
+
+Set-Location "C:\aseprite"
 
 $current = git describe --tags --abbrev=0
 $latest = gh release view --json tagName --jq ".tagName"
@@ -66,28 +107,14 @@ Get-Process -Name "aseprite" -ErrorAction SilentlyContinue | Stop-Process -Force
 $AnchorForm.Dispose()
 
 $updateScript = {
-    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    if (Test-Path $vswhere) {
-        $VSPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if (-not $VSPath) {
-            Write-Output "Visual Studio with C++ build tools is not installed. Please install it and try again."
-            pause
-            exit
-        }
-        $VSPath = Join-Path $VSPath "Common7\Tools\Launch-VsDevShell.ps1"
-    } else {
-        Write-Output "Visual Studio is not installed. Please install it and try again."
-        pause
-        exit
-    }
-
     Write-Output "Updating Aseprite..."
     Write-Output "`nPulling latest changes from GitHub..."
     git reset --hard origin/main
     git checkout main
     git pull
     if ($LASTEXITCODE -ne 0) {
-        Write-Output "Something went wrong while pulling the latest changes from GitHub. Please check the output above for more information."
+        Write-Output "Something went wrong while pulling the latest changes from GitHub. Please check the output above for more information.`nRolling back to previous version..."
+        git checkout "$current"
         pause
         exit
     }
@@ -95,18 +122,14 @@ $updateScript = {
     Write-Output "`nUpdating submodules..."
     git submodule update --init --recursive
     if ($LASTEXITCODE -ne 0) {
-        Write-Output "Something went wrong while pulling the latest changes from GitHub. Please check the output above for more information."
+        Write-Output "Something went wrong while pulling the latest changes from GitHub. Please check the output above for more information.`nRolling back to previous version..."
+        git checkout "$current"
         pause
         exit
     }
 
     Write-Output "`nOpening Visual Studio Developer Command Prompt..."
-    & $VSPath -Arch amd64
-    if ($LASTEXITCODE -ne 0) {
-        Write-Output "Something went wrong while opening Visual Studio Developer Command Prompt. Please check the output above for more information."
-        pause
-        exit
-    }
+    & "$VSPath" -Arch amd64
 
     $current = git describe --tags --abbrev=0
     $version = $current + "-dev"
@@ -125,7 +148,8 @@ $updateScript = {
     Write-Output "`nBuilding Aseprite with Ninja..."
     ninja aseprite
     if ($LASTEXITCODE -ne 0) {
-        Write-Output "Something went wrong while building Aseprite. Please check the output above for more information."
+        Write-Output "Something went wrong while building Aseprite. Please check the output above for more information.`nRolling back to previous version..."
+        git checkout "$current"
         pause
         exit
     }
@@ -135,6 +159,6 @@ $encodedCommand = [System.Convert]::ToBase64String([System.Text.Encoding]::Unico
 
 Start-Process powershell -ArgumentList "-EncodedCommand", $encodedCommand -Wait
 
-Start-Process -FilePath "build\bin\aseprite.exe"
+Start-Process -FilePath "C:\aseprite\build\bin\aseprite.exe"
 
 exit
